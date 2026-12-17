@@ -153,7 +153,7 @@ export class Services {
       playSequence: (ms, gap, duration = dur) => engine.playSequence(ms, gap, duration),
       stop: () => engine.stopAll(),
       now: () => engine.now(),
-      click: (time, accent = false) => engine.playClick(time, accent),
+      click: (time, accent = false, opts) => engine.playClick(time, accent, opts),
     };
   }
 

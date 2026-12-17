@@ -1,5 +1,6 @@
 import type { Midi } from "../core/pitch";
 import { detectAudioFeatures, type AudioFeatures } from "./features";
+import { playClickSound, type ClickOptions } from "./clicks";
 import type { ChordOptions, Instrument, NoteOptions } from "./Instrument";
 import { KarplusStrongInstrument } from "./KarplusStrong";
 
@@ -132,22 +133,11 @@ export class AudioEngine {
 
   /**
    * Metronome click at an absolute AudioContext time (see `Scheduler`).
-   * A short pitched blip straight into the master bus; accents are higher.
+   * Straight into the master bus; sounds are in `clicks.ts`.
    */
-  playClick(time: number, accent = false): void {
+  playClick(time: number, accent = false, opts: ClickOptions = {}): void {
     if (this.state !== "running" || !this.ctx || !this.master) return;
-    const t = Math.max(time, this.ctx.currentTime);
-    const osc = this.ctx.createOscillator();
-    const env = this.ctx.createGain();
-    osc.type = "square";
-    osc.frequency.value = accent ? 1760 : 1175;
-    env.gain.setValueAtTime(0.0001, t);
-    env.gain.exponentialRampToValueAtTime(accent ? 0.35 : 0.22, t + 0.002);
-    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-    osc.connect(env).connect(this.master);
-    osc.start(t);
-    osc.stop(t + 0.06);
-    osc.onended = () => env.disconnect();
+    playClickSound(this.ctx, this.master, time, { sound: "click", level: accent ? 2 : 1, ...opts });
   }
 
   stopAll(): void {

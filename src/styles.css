@@ -1415,3 +1415,181 @@ input[type="number"] {
     background: var(--text);
   }
 }
+
+/* ------------------------------------------------------------ metronome */
+.metro-main {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 1.5rem 1rem 1.25rem;
+  box-shadow: var(--shadow);
+}
+.metro-main.flash {
+  animation: metro-flash 0.16s ease-out;
+}
+.metro-main.flash-accent {
+  animation: metro-flash-accent 0.22s ease-out;
+}
+@keyframes metro-flash {
+  from {
+    background: color-mix(in srgb, var(--text) 16%, var(--panel));
+  }
+}
+@keyframes metro-flash-accent {
+  from {
+    background: color-mix(in srgb, var(--accent) 45%, var(--panel));
+  }
+}
+.metro-bpm {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-height: 5.2rem;
+}
+.metro-bpm-value {
+  appearance: none;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: text;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0 0.5rem;
+  border-radius: var(--r);
+}
+.metro-bpm-value:hover .metro-number {
+  color: var(--accent-text);
+}
+.metro-note {
+  font-size: 1.6rem;
+  color: var(--muted);
+}
+.metro-number {
+  font-size: clamp(4rem, 14vw, 5.5rem);
+  line-height: 1;
+  font-weight: 720;
+  font-stretch: 78%;
+  font-variant-numeric: tabular-nums;
+  min-width: 3ch;
+  text-align: center;
+}
+.metro-unit {
+  color: var(--muted);
+  font-weight: 600;
+}
+.metro-bpm-input {
+  font-size: 3rem !important;
+  width: 5.5ch !important;
+  font-weight: 700;
+  text-align: center;
+}
+.metro-tempo-row {
+  display: grid;
+  grid-template-columns: auto minmax(160px, 420px) auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  justify-content: center;
+}
+.metro-steps {
+  display: flex;
+  gap: 0.35rem;
+}
+.metro-step {
+  min-width: 3rem;
+  font-variant-numeric: tabular-nums;
+}
+.metro-slider input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.metro-presets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
+.metro-preset {
+  font-variant-numeric: tabular-nums;
+  min-width: 3.2rem;
+}
+.metro-preset.active {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.metro-transport {
+  display: flex;
+  gap: 0.6rem;
+}
+.metro-start {
+  min-width: 9rem;
+}
+.metro-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 28px;
+  align-items: center;
+}
+.metro-dot {
+  appearance: none;
+  padding: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--line);
+  border: 2px solid transparent;
+}
+button.metro-dot {
+  cursor: pointer;
+}
+.metro-dot.lvl-2 {
+  width: 24px;
+  height: 24px;
+  border-color: var(--accent);
+}
+.metro-dot.lvl-0 {
+  background: transparent;
+  border: 2px dashed var(--line-strong);
+}
+.metro-dot.on {
+  background: var(--text);
+}
+.metro-dot.on.lvl-2 {
+  background: var(--accent);
+}
+.metro-bar {
+  margin: 0;
+  min-height: 1.2em;
+}
+.metro-meter {
+  align-items: center;
+}
+input[type="text"].wide {
+  width: min(100%, 26rem);
+}
+input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+@media (max-width: 640px) {
+  .metro-tempo-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .metro-slider {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .metro-steps:last-child {
+    justify-content: flex-end;
+  }
+  .metro-step {
+    min-width: 2.7rem;
+    padding-inline: 0.4rem;
+  }
+}

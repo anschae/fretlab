@@ -5,6 +5,7 @@ import type { Tuning } from "../core/tuning";
 import type { Dict, Language, Translate } from "../i18n";
 import type { GlobalSettings } from "../state/settings";
 import type { IconName } from "../ui/icons";
+import type { ClickOptions } from "../audio/clicks";
 
 export type Category = "ear" | "fretboard" | "chords" | "scales" | "rhythm" | "theory";
 export const CATEGORIES: readonly Category[] = ["ear", "fretboard", "chords", "scales", "rhythm", "theory"];
@@ -51,8 +52,8 @@ export interface AudioPort {
   stop(): void;
   /** Audio clock in seconds (0 before unlock) — for look-ahead scheduling. */
   now(): number;
-  /** Metronome click at an absolute audio-clock time. */
-  click(time: number, accent?: boolean): void;
+  /** Metronome click at an absolute audio-clock time (sound, level, volume: see audio/clicks.ts). */
+  click(time: number, accent?: boolean, opts?: ClickOptions): void;
 }
 
 /** Keyboard bindings that live only as long as the current question. */
