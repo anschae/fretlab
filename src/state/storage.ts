@@ -7,7 +7,7 @@ import type { StatsData } from "./stats";
  * changes, bump SCHEMA_VERSION and add a migration from the previous
  * version — old saved data and old backup files then keep working.
  */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const STORAGE_KEY = "fretlab";
 export const BACKUP_FORMAT = "fretlab-backup";
 
@@ -35,6 +35,13 @@ export const MIGRATIONS: Record<number, Migration> = {
   // Version 0 = documents written before versioning existed (none in the
   // wild yet); kept as the template for future migrations.
   0: (old) => ({ ...old, schema: 1 }),
+  // v2: English note names became the default for every UI language. Data
+  // saved before only had German names because that was the German default.
+  1: (old) => {
+    const settings = isPlainObject(old.settings) ? old.settings : {};
+    const notation = isPlainObject(settings.notation) ? settings.notation : {};
+    return { ...old, schema: 2, settings: { ...settings, notation: { ...notation, system: "en" } } };
+  },
 };
 
 /** Minimal key/value backend (localStorage in the app, a Map in tests). */

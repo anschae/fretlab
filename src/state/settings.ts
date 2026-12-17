@@ -37,8 +37,9 @@ export interface GlobalSettings {
 export function defaultSettings(lang: Language = "en"): GlobalSettings {
   return {
     language: lang,
-    // The German UI defaults to German note names (H/B), as used in Switzerland.
-    notation: { system: lang === "de" ? "de" : "en", accidentals: "mixed", germanSuffixes: false },
+    // English note names (B, B♭) by default, also with the German UI;
+    // German names (H/B) are an option in the settings.
+    notation: { system: "en", accidentals: "mixed", germanSuffixes: false },
     instrument: { strings: 6, drop: false, dropSemitones: 2, customTuningId: null },
     frets: { min: 0, max: 12 },
     fretboard: { lowestAtBottom: true, leftHanded: false, markers: true },

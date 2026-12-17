@@ -181,3 +181,18 @@ describe("fretboard-find-note", () => {
     expect(q.kind).toBe("single");
   });
 });
+
+describe("fretboard-find-all", () => {
+  it("always asks for every position on the whole neck by default", async () => {
+    const { fretboardFindAll } = await import("../../src/exercises/fretboard-find-note");
+    for (const tuning of TUNINGS) {
+      const s = { ...fretboardFindAll.defaultSettings, mode: "single" as const }; // stored mode is ignored
+      const q = fretboardFindAll.generateQuestion(ctx(tuning, 3), s);
+      expect(q.kind).toBe("all");
+      if (q.kind !== "all") continue;
+      expect(q.frets).toEqual({ min: 0, max: 24 });
+      expect(q.targets.length).toBeGreaterThanOrEqual(tuning.strings.length * 2);
+      for (const p of q.targets) expect(pitchClass(pitchAt(tuning, p))).toBe(q.pc);
+    }
+  });
+});
