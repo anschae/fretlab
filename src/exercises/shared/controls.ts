@@ -77,6 +77,8 @@ export const sharedMessages = {
     "shared.top3": "Strings 1–3",
     "shared.useGlobalFrets": "Use global range ({from}–{to})",
     "shared.naturalsOnly": "Natural notes only (no ♯/♭)",
+    "shared.noteFilter": "Only the notes of {name}",
+    "shared.noteFilter.clear": "Use all notes",
   },
   de: {
     "shared.strings": "Saiten",
@@ -86,6 +88,8 @@ export const sharedMessages = {
     "shared.top3": "Saiten 1–3",
     "shared.useGlobalFrets": "Globalen Bereich verwenden ({from}–{to})",
     "shared.naturalsOnly": "Nur Stammtöne (ohne ♯/♭)",
+    "shared.noteFilter": "Nur die Töne von {name}",
+    "shared.noteFilter.clear": "Alle Töne verwenden",
   },
 };
 

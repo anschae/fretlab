@@ -213,11 +213,21 @@ class Metronome {
     const tap = h("button", { type: "button", class: "btn big", onClick: () => this.tap() }, t("mt.tap"));
     const steps = (sign: -1 | 1) =>
       STEPS.filter((d) => Math.sign(d) === sign).map((d) =>
-        h("button", { type: "button", class: "btn metro-step", "aria-label": t("mt.step", { d: d > 0 ? `+${d}` : `${d}` }), onClick: () => this.setBpm(this.s.bpm + d) }, d > 0 ? `+${d}` : `−${-d}`),
+        h(
+          "button",
+          { type: "button", class: "btn metro-step", "aria-label": t("mt.step", { d: d > 0 ? `+${d}` : `${d}` }), onClick: () => this.setBpm(this.s.bpm + d) },
+          d > 0 ? `+${d}` : `−${-d}`,
+        ),
       );
     this.main.append(
       this.bpmBox,
-      h("div", { class: "metro-tempo-row" }, h("div", { class: "metro-steps" }, ...steps(-1)), this.sliderWrap, h("div", { class: "metro-steps" }, ...steps(1))),
+      h(
+        "div",
+        { class: "metro-tempo-row" },
+        h("div", { class: "metro-steps" }, ...steps(-1)),
+        this.sliderWrap,
+        h("div", { class: "metro-steps" }, ...steps(1)),
+      ),
       this.presetRow,
       h("div", { class: "metro-transport" }, this.startBtn, tap),
       this.dots,
@@ -409,7 +419,14 @@ class Metronome {
     const t = this.ctx.t;
     clear(this.bpmBox);
     if (this.editingBpm) {
-      const input = h("input", { type: "number", min: MIN_BPM, max: MAX_BPM, value: this.s.bpm, class: "metro-bpm-input", "aria-label": t("mt.bpmInput") }) as HTMLInputElement;
+      const input = h("input", {
+        type: "number",
+        min: MIN_BPM,
+        max: MAX_BPM,
+        value: this.s.bpm,
+        class: "metro-bpm-input",
+        "aria-label": t("mt.bpmInput"),
+      }) as HTMLInputElement;
       const done = (commit: boolean) => {
         if (!this.editingBpm) return;
         this.editingBpm = false;
@@ -461,7 +478,18 @@ class Metronome {
     clear(this.presetRow);
     this.presetRow.setAttribute("aria-label", this.ctx.t("mt.presets"));
     for (const p of this.s.presets) {
-      this.presetRow.append(h("button", { type: "button", class: ["btn", "small", "metro-preset", p === this.s.bpm && "active"], "aria-pressed": String(p === this.s.bpm), onClick: () => this.setBpm(p) }, String(p)));
+      this.presetRow.append(
+        h(
+          "button",
+          {
+            type: "button",
+            class: ["btn", "small", "metro-preset", p === this.s.bpm && "active"],
+            "aria-pressed": String(p === this.s.bpm),
+            onClick: () => this.setBpm(p),
+          },
+          String(p),
+        ),
+      );
     }
   }
 
@@ -484,9 +512,7 @@ class Metronome {
       const cls = ["metro-dot", `lvl-${lvl}`, i === current && "on"];
       const label = t("mt.beatLabel", { n: i + 1, level: t(`mt.level.${lvl}`) });
       this.dots.append(
-        custom
-          ? h("button", { type: "button", class: cls, "aria-label": label, onClick: () => this.cycleLevel(i) })
-          : h("span", { class: cls, title: label }),
+        custom ? h("button", { type: "button", class: cls, "aria-label": label, onClick: () => this.cycleLevel(i) }) : h("span", { class: cls, title: label }),
       );
     });
     const barNo = p ? p.bar + 1 : 1;
@@ -513,8 +539,16 @@ class Metronome {
       for (const q of this.plan) if (q.bar === p.bar && q.sub === 0) levels.push(Math.min(2, q.level) as BeatLevel);
       if (levels.length) return levels;
     }
-    const plan = pulsePlan({ ...configFor(this.s), bars: barsFor(this.s).slice(0, 1).map((b) => ({ ...b, repeat: 1 })) });
-    return plan.filter((q) => q.sub === 0).map((q) => Math.min(2, q.level) as BeatLevel).slice(0, beats);
+    const plan = pulsePlan({
+      ...configFor(this.s),
+      bars: barsFor(this.s)
+        .slice(0, 1)
+        .map((b) => ({ ...b, repeat: 1 })),
+    });
+    return plan
+      .filter((q) => q.sub === 0)
+      .map((q) => Math.min(2, q.level) as BeatLevel)
+      .slice(0, beats);
   }
 
   private cycleLevel(i: number): void {
@@ -554,7 +588,13 @@ class Metronome {
     };
 
     const groupingOk = parseGrouping(s.grouping, s.beats) !== null;
-    const groupingInput = h("input", { type: "text", value: s.grouping, placeholder: "2+2+3", inputmode: "numeric", "aria-invalid": String(!groupingOk) }) as HTMLInputElement;
+    const groupingInput = h("input", {
+      type: "text",
+      value: s.grouping,
+      placeholder: "2+2+3",
+      inputmode: "numeric",
+      "aria-invalid": String(!groupingOk),
+    }) as HTMLInputElement;
     groupingInput.addEventListener("change", () => this.update({ grouping: groupingInput.value.trim() }, { plan: true }));
     const seqOk = parseSequence(s.sequence) !== null;
     const seqInput = h("input", { type: "text", value: s.sequence, class: "wide", "aria-invalid": String(!seqOk) }) as HTMLInputElement;
@@ -618,7 +658,12 @@ class Metronome {
               (beats) => this.update({ beats, grouping: parseGrouping(s.grouping, beats) ? s.grouping : "" }, { plan: true }),
             ),
             h("span", { class: "muted", "aria-hidden": "true" }, "/"),
-            segmented(t("mt.unit"), ([4, 8, 16] as const).map((v) => ({ value: v, label: String(v) })), s.unit === 2 ? 4 : s.unit, (unit) => this.update({ unit }, { plan: true })),
+            segmented(
+              t("mt.unit"),
+              ([4, 8, 16] as const).map((v) => ({ value: v, label: String(v) })),
+              s.unit === 2 ? 4 : s.unit,
+              (unit) => this.update({ unit }, { plan: true }),
+            ),
           ),
         ),
         field(t("mt.grouping"), groupingInput, groupingOk ? t("mt.groupingHint") : t("mt.groupingInvalid", { n: s.beats })),
@@ -635,7 +680,14 @@ class Metronome {
         ),
         field(
           t("mt.volume"),
-          slider(Math.round(s.volume * 100), 0, 100, 5, (v) => `${v} %`, (v) => this.update({ volume: v / 100 }, { settings: false })),
+          slider(
+            Math.round(s.volume * 100),
+            0,
+            100,
+            5,
+            (v) => `${v} %`,
+            (v) => this.update({ volume: v / 100 }, { settings: false }),
+          ),
         ),
         checkbox(t("mt.flash"), s.flash, (flash) => this.update({ flash })),
         field(t("mt.presetsEdit"), presetInput, t("mt.presetsHint", { min: MIN_BPM, max: MAX_BPM })),

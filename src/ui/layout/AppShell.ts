@@ -9,14 +9,18 @@ import { icon, type IconName } from "../icons";
 import { ExerciseRunner } from "../runner/ExerciseRunner";
 import { applyAppearance } from "../theme";
 import { renderSettingsPage } from "./SettingsPage";
+import { theoryMessages } from "../../theory/messages";
+import { renderConcept, renderOverview, renderScalePage, type TheoryContext } from "../../theory/TheoryPages";
+import { getScaleType, SCALE_FAMILIES } from "../../core/scales";
 
-type Page = "home" | "practice" | "tools" | "settings" | "stats";
-type Route = { page: Page } | { page: "module"; id: string };
+type Page = "home" | "practice" | "theory" | "tools" | "settings" | "stats";
+type Route = { page: Page } | { page: "module"; id: string } | { page: "theory"; kind: "scale" | "concept"; id: string };
 
 function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   const p = parts[0];
-  if (p === "settings" || p === "stats" || p === "practice" || p === "tools") return { page: p };
+  if (p === "theory" && (parts[1] === "scale" || parts[1] === "concept") && parts[2]) return { page: "theory", kind: parts[1], id: decodeURIComponent(parts[2]) };
+  if (p === "settings" || p === "stats" || p === "practice" || p === "tools" || p === "theory") return { page: p };
   if ((p === "ex" || p === "tool") && parts[1]) return { page: "module", id: decodeURIComponent(parts[1]) };
   return { page: "home" };
 }
@@ -33,6 +37,7 @@ const CATEGORY_ICON: Record<Category, IconName> = {
 const NAV: { page: Page; key: string; icon: IconName }[] = [
   { page: "home", key: "nav.home", icon: "home" },
   { page: "practice", key: "nav.practice", icon: "practice" },
+  { page: "theory", key: "nav.theory", icon: "theory" },
   { page: "tools", key: "nav.tools", icon: "tools" },
   { page: "stats", key: "nav.stats", icon: "stats" },
   { page: "settings", key: "nav.settings", icon: "settings" },
@@ -60,6 +65,7 @@ export class AppShell {
     private readonly modules: readonly AppModule[],
   ) {
     for (const m of modules) if (m.messages) app.i18n.register({ en: m.messages.en, de: m.messages.de ?? {} });
+    app.i18n.register(theoryMessages);
     root.append(h("a", { class: "skip-link", href: "#main" }, "Skip to content"), this.header, this.main, this.tabbar, this.overlay, this.toasts);
     applyAppearance(app.settings.appearance);
     app.onSettingsChange(() => applyAppearance(app.settings.appearance));
@@ -130,6 +136,7 @@ export class AppShell {
     if (route.page === "settings") cleanup = renderSettingsPage(this.main, this.app, (m) => this.toast(m));
     else if (route.page === "stats") cleanup = this.renderStats();
     else if (route.page === "module") cleanup = this.renderModule(route.id);
+    else if (route.page === "theory") cleanup = this.renderTheory(route);
     else if (route.page === "practice") cleanup = this.renderList("practice");
     else if (route.page === "tools") cleanup = this.renderList("tools");
     else cleanup = this.renderHome();
@@ -240,12 +247,69 @@ export class AppShell {
           "div",
           { class: "module-groups" },
           h("section", { class: "module-group" }, h("h2", null, icon("tools", 18), t("nav.tools")), h("ul", { class: "module-list" }, ...tools.map((m) => this.moduleRow(m)))),
+          h(
+            "section",
+            { class: "module-group" },
+            h("h2", null, icon("theory", 18), t("nav.theory")),
+            h(
+              "ul",
+              { class: "module-list" },
+              ...SCALE_FAMILIES.map((f) => {
+                const lang = app.settings.language === "de" ? "de" : "en";
+                const first = getScaleType(f.scales[0]!);
+                return h(
+                  "li",
+                  null,
+                  h(
+                    "a",
+                    { class: "module-row", href: href(`theory/scale/${first.id}`) },
+                    h("span", { class: "module-icon" }, icon("scales")),
+                    h("span", { class: "module-text" }, h("strong", null, f.name[lang]), h("span", { class: "muted" }, f.description[lang])),
+                  ),
+                );
+              }),
+              h("li", null, h("a", { class: "module-row", href: href("theory") }, h("span", { class: "module-icon" }, icon("theory")), h("span", { class: "module-text" }, h("strong", null, t("th.title")), h("span", { class: "muted" }, t("th.lead"))))),
+            ),
+          ),
         ),
       ),
       h("p", { class: "muted small coming" }, t("home.comingSoon")),
     );
     this.main.append(page);
     return () => page.remove();
+  }
+
+  private theoryContext(): TheoryContext {
+    const app = this.app;
+    return {
+      t: app.t,
+      tuning: app.tuning,
+      settings: app.settings,
+      names: app.names(),
+      audio: app.audioPort(),
+      lang: app.settings.language === "de" ? "de" : "en",
+      unlockAudio: async () => {
+        await app.audio.unlock();
+        return app.audio.ready();
+      },
+      load: (defaults) => app.exerciseSettings("theory", defaults),
+      save: (value) => app.setExerciseSettings("theory", value),
+      practice: (exerciseId, filter) => {
+        const m = this.modules.find((x) => x.id === exerciseId);
+        if (!m || m.kind !== "exercise") return;
+        const current = app.exerciseSettings(exerciseId, m.defaultSettings as Record<string, unknown>);
+        app.setExerciseSettings(exerciseId, { ...current, noteFilter: filter });
+        location.hash = href(`ex/${exerciseId}`);
+      },
+    };
+  }
+
+  private renderTheory(route: Route): () => void {
+    const ctx = this.theoryContext();
+    if (route.page === "theory" && "kind" in route) {
+      return route.kind === "scale" ? renderScalePage(this.main, ctx, route.id) : renderConcept(this.main, ctx, route.id);
+    }
+    return renderOverview(this.main, ctx);
   }
 
   private renderList(which: "practice" | "tools"): () => void {

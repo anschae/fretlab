@@ -132,7 +132,9 @@ export function harmonize(notes: readonly SpelledNote[], type: ScaleType): Harmo
 }
 
 /** Chord types tried for scales that aren't harmonized in thirds (pentatonic, blues, symmetric). */
-const FIT_CANDIDATES = ["maj7", "m7", "7", "m7b5", "dim7", "7#5", "7b9", "maj7#5", "7sus4", "6", "m6", "maj", "min", "sus4", "sus2", "aug", "dim", "5"].map(getChordType);
+const FIT_CANDIDATES = ["maj7", "m7", "7", "m7b5", "dim7", "7#5", "7b9", "maj7#5", "7sus4", "6", "m6", "maj", "min", "sus4", "sus2", "aug", "dim", "5"].map(
+  getChordType,
+);
 
 /**
  * Chords built only from the scale's notes, on each scale note: the largest

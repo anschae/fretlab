@@ -45,8 +45,7 @@ export class AudioEngine {
   async unlock(): Promise<void> {
     if (!this.features.webAudio) return;
     if (!this.ctx) {
-      const AC: typeof AudioContext =
-        window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AC: typeof AudioContext = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       this.ctx = new AC({ latencyHint: "interactive" });
       this.ctx.onstatechange = () => this.emit();
       this.master = this.ctx.createGain();
