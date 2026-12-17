@@ -115,6 +115,28 @@ export function renderSettingsPage(container: HTMLElement, app: Services, toast:
       ),
     );
 
+    const appearance = section(
+      t("settings.appearance"),
+      field(
+        t("settings.theme"),
+        segmented(
+          t("settings.theme"),
+          (["system", "dark", "light"] as const).map((v) => ({ value: v, label: t(`settings.theme.${v}`) })),
+          s.appearance.theme,
+          (theme) => set((x) => ({ ...x, appearance: { ...x.appearance, theme } })),
+        ),
+      ),
+      field(
+        t("settings.fbSkin"),
+        segmented(
+          t("settings.fbSkin"),
+          (["modern", "classic"] as const).map((v) => ({ value: v, label: t(`settings.fbSkin.${v}`) })),
+          s.appearance.fretboardSkin,
+          (fretboardSkin) => set((x) => ({ ...x, appearance: { ...x.appearance, fretboardSkin } })),
+        ),
+      ),
+    );
+
     const audioNotes = [
       !feats.webAudio ? t("audio.unsupported") : null,
       feats.webAudio && !feats.audioWorklet ? t("audio.fallback") : null,
@@ -225,7 +247,7 @@ export function renderSettingsPage(container: HTMLElement, app: Services, toast:
       ),
     );
 
-    root.append(h("h2", null, t("settings.title")), instrument, fretboard, notation, language, audio, practice, data);
+    root.append(h("h2", null, t("settings.title")), instrument, fretboard, notation, appearance, language, audio, practice, data);
   };
 
   render();

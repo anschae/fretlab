@@ -13,7 +13,9 @@ Source of truth: [SPEC.md](SPEC.md).
 | — | **Stopped for feedback** — try the first modules on the guitar | ← here |
 | — | One-note drill tool (`src/tools/note-drill/`) + look-ahead `audio/Scheduler.ts` + metronome click | done (extra, from feedback) |
 | — | Step 0 of extension 2: feedback TODOs (English note names by default, Actions on Node 24, *Show all notes* tool, *Find all notes* as its own exercise) | done |
-| — | Extension 2, part 1: design refresh (themes, dashboard, navigation, modern fretboard) | in progress |
+| — | Extension 2, part 1: design refresh (themes, dashboard, navigation, modern fretboard) | done |
+| — | **Stopped for feedback on the new look** (as `fretlab-prompt-2.md` asks) | ← here |
+| — | Extension 2, part 2: metronome · part 3: theory section | next after feedback |
 | 7 | Chord core + chord JSON data + chord modules | later |
 
 ## Notes for the review
@@ -39,3 +41,12 @@ Practice tool for learning the neck: one note, every string in turn (low → hig
 - [x] GitHub Actions: update actions to versions that run on Node 24 (deprecation warning for Node 20).
 - [x] **Show all notes (practice tool):** pick a note → every position of that note is shown on the fretboard (active tuning, global fret range). Implement as a `Tool` (`src/tools/note-finder/`), registered in the registry like an exercise.
 - [x] **Find all notes (quiz):** the app picks a note, the user must click it *everywhere* on the fretboard. Already exists as mode "Find all" in `fretboard-find-note` (default frets 0–12). Done: its own exercise `fretboard-find-all` (same logic, mode fixed to *all*, frets 0–24 by default, own stats).
+
+## Design refresh (extension 2, part 1)
+
+- Tokens in `src/styles.css`; dark theme in `:root`, light theme in `:root[data-theme="light"]` and in the `prefers-color-scheme: light` block (keep both in sync). `src/ui/theme.ts` sets `data-theme` / `data-fb-skin` on `<html>`; `index.html` applies the saved theme before the first paint.
+- New settings: `appearance.theme` (system/dark/light), `appearance.fretboardSkin` (modern/classic). No migration needed (merged with defaults).
+- Routes: `#/` home, `#/practice`, `#/tools`, `#/stats`, `#/settings`, `#/ex/<id>`, `#/tool/<id>`.
+- Modules can set `icon` (see `src/ui/icons.ts`); otherwise the category icon is used.
+- New mark kinds for the theory section: `characteristic` (diamond) and `chord` (double ring); `root` is now a rounded square.
+- Contrast checked for both themes (text, muted text, accent buttons, feedback, all mark colours): all ≥ 4.5 : 1; the minor fret numbers are ≥ 4.5 : 1 too.

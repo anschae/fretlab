@@ -13,7 +13,7 @@ for (const size of [192, 512]) {
 
 // Maskable icon: the artwork must sit inside the 80 % safe zone.
 const svg = readFileSync(src, "utf8")
-  .replace('<rect width="512" height="512" rx="96" fill="#15120f"/>', '<rect width="512" height="512" fill="#15120f"/><g transform="translate(51 51) scale(0.8)">')
+  .replace('<rect width="512" height="512" rx="96" fill="#14171d"/>', '<rect width="512" height="512" fill="#14171d"/><g transform="translate(51 51) scale(0.8)">')
   .replace("</svg>", "</g></svg>");
 writeFileSync("/tmp/fretlab-maskable.svg", svg);
 execFileSync("rsvg-convert", ["-w", "512", "-h", "512", "/tmp/fretlab-maskable.svg", "-o", "public/icons/icon-maskable-512.png"]);

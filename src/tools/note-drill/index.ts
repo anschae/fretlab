@@ -99,6 +99,7 @@ const COUNT_IN_BEATS = 4;
 export const noteDrill = defineTool({
   kind: "tool",
   id: "note-drill",
+  icon: "metronome",
   titleKey: "nd.title",
   descriptionKey: "nd.description",
   category: "fretboard",

@@ -4,6 +4,7 @@ import type { Rng } from "../core/random";
 import type { Tuning } from "../core/tuning";
 import type { Dict, Language, Translate } from "../i18n";
 import type { GlobalSettings } from "../state/settings";
+import type { IconName } from "../ui/icons";
 
 export type Category = "ear" | "fretboard" | "chords" | "scales" | "rhythm" | "theory";
 export const CATEGORIES: readonly Category[] = ["ear", "fretboard", "chords", "scales", "rhythm", "theory"];
@@ -124,6 +125,8 @@ export interface Exercise<Q, A, S, P = never> {
   id: string;
   titleKey: string;
   descriptionKey?: string;
+  /** Icon on the home page; defaults to the category icon. */
+  icon?: IconName;
   category: Category;
   answerModes: AnswerMode[];
   /** Show the "tap to start" overlay until audio is unlocked. */
@@ -166,6 +169,8 @@ export interface Tool {
   id: string;
   titleKey: string;
   descriptionKey?: string;
+  /** Icon on the home page; defaults to the category icon. */
+  icon?: IconName;
   category: Category;
   messages?: ExerciseMessages;
   /** Returns a cleanup function. */

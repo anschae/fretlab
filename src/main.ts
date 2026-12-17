@@ -1,3 +1,4 @@
+import "@fontsource-variable/instrument-sans/wdth.css";
 import "./styles.css";
 import { MODULES } from "./exercises/registry";
 import { setupPwa } from "./pwa";

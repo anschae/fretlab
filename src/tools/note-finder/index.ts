@@ -162,6 +162,7 @@ class NoteFinder {
 export const noteFinder = defineTool({
   kind: "tool",
   id: "note-finder",
+  icon: "dot",
   titleKey: "nf.title",
   descriptionKey: "nf.description",
   category: "fretboard",
