@@ -4,13 +4,16 @@ import type { AppModule } from "./types";
 // generated from this list — nothing else needs to change to add a module.
 import { intervalEar } from "./interval-ear";
 import { fretboardNameNote } from "./fretboard-name-note";
-import { fretboardFindNote } from "./fretboard-find-note";
+import { fretboardFindAll, fretboardFindNote } from "./fretboard-find-note";
+import { noteFinder } from "../tools/note-finder";
 import { noteDrill } from "../tools/note-drill";
 
 export const MODULES: readonly AppModule[] = [
   intervalEar,
   fretboardNameNote,
   fretboardFindNote,
+  fretboardFindAll,
+  noteFinder,
   noteDrill,
 ];
 

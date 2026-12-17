@@ -186,7 +186,14 @@ Chord types are defined only as interval formulas in `core/chords.ts`, e.g. `{ i
 - Keyboard: Space = replay, Enter = next, number keys / letters for answer buttons (C D E F G A B/H, with modifiers or a second row for accidentals).
 - Score, streak and session accuracy always visible.
 - The audio context must be started on the first user interaction (browser autoplay rules) — show a "Tap to start" overlay if needed.
-- Clean, dark-friendly design; the fretboard should look like a fretboard (wood, frets, inlays) without being kitsch.
+- Modern, calm design (extension 2, part 1). Concept: a modern extended-range neck — graphite board, stainless frets, glowing aqua side dots as the single accent colour. No brown.
+  - All colours, radii, shadows and type as CSS custom properties in `src/styles.css`; components and the SVG fretboard never hard-code colours.
+  - Dark and light theme (default: follow the system), switchable in the settings (System / Dark / Light). WCAG AA contrast in both.
+  - Home page opens with the fretboard of the active tuning (note of the day, all positions), then modules as grouped lists with icon, description and accuracy. Top navigation on desktop, bottom tab bar on phones (Home, Practice, Tools, Statistics, Settings; Theory is added with the theory section).
+  - Type: Instrument Sans (variable, bundled for offline use); condensed width for headings.
+  - Fretboard skins: "modern" (graphite, default) and "classic" (wood), in the settings.
+  - Fretboard marks differ by shape *and* colour: root = rounded square, characteristic note = diamond, chord tone = double ring, correct/wrong = circle with ✓/✗, hint = dashed ring, target = pulsing circle.
+  - Motion only in response to the user (feedback, target pulse); none with `prefers-reduced-motion`.
 
 ---
 

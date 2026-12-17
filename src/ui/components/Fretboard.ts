@@ -5,7 +5,12 @@ import type { GlobalSettings } from "../../state/settings";
 import { h, s, uid } from "../dom";
 import { computeGeometry, inlayFrets, type Geometry } from "./fretboardGeometry";
 
-export type MarkKind = "target" | "root" | "correct" | "wrong" | "hint" | "selected" | "note";
+/**
+ * Mark kinds. Each has its own shape *and* colour (never colour alone):
+ * root = rounded square, characteristic = diamond, chord = double ring,
+ * correct/wrong = circle with ✓/✗ badge, hint = dashed ring, target = pulsing.
+ */
+export type MarkKind = "target" | "root" | "characteristic" | "chord" | "correct" | "wrong" | "hint" | "selected" | "note";
 
 export interface FretMark {
   pos: Position;
@@ -52,9 +57,25 @@ export function boardOptionsFromSettings(
 
 const SYMBOL: Partial<Record<MarkKind, string>> = { correct: "✓", wrong: "✗" };
 
+/** The body of a mark; the shape itself tells the kinds apart. */
+function markShape(kind: MarkKind, r: number): SVGElement {
+  switch (kind) {
+    case "root":
+      return s("rect", { x: -r, y: -r, width: 2 * r, height: 2 * r, rx: r * 0.32, class: "body" });
+    case "characteristic": {
+      const d = r * 1.22;
+      return s("polygon", { points: `0,${-d} ${d},0 0,${d} ${-d},0`, class: "body" });
+    }
+    case "chord":
+      return s("g", null, s("circle", { r: r + 3, class: "ring" }), s("circle", { r, class: "body" }));
+    default:
+      return s("circle", { r, class: "body" });
+  }
+}
+
 /**
- * SVG fretboard for any tuning: wood, frets, inlays, strings of increasing
- * gauge, clickable cells (mouse, touch and keyboard via arrow keys + Enter),
+ * SVG fretboard for any tuning: board, frets, inlays, strings of increasing
+ * gauge (colours come from CSS tokens, so themes and skins restyle it), clickable cells (mouse, touch and keyboard via arrow keys + Enter),
  * and coloured marks that always carry a label or symbol, never colour alone.
  */
 export class Fretboard {
@@ -66,7 +87,7 @@ export class Fretboard {
   private marks: FretMark[] = [];
   private cursor: Position | null = null;
   private readonly live = h("div", { class: "sr-only", "aria-live": "polite" });
-  private readonly gradId = uid("wood");
+  private readonly gradId = uid("board");
 
   constructor(private opts: FretboardOptions) {
     this.el = h("div", { class: "fretboard-wrap" });
@@ -152,7 +173,7 @@ export class Fretboard {
       style: `min-width:${Math.round(Math.max(520, (o.frets.max - o.frets.min + 1) * 44))}px`,
     }));
 
-    // Wood
+    // Board (colours: --fb-board-* tokens, see styles.css)
     svg.append(
       s(
         "defs",
@@ -160,9 +181,9 @@ export class Fretboard {
         s(
           "linearGradient",
           { id: this.gradId, x1: "0", y1: "0", x2: "0", y2: "1" },
-          s("stop", { offset: "0", "stop-color": "#4a2c1a" }),
-          s("stop", { offset: "0.5", "stop-color": "#3b2214" }),
-          s("stop", { offset: "1", "stop-color": "#2e1a0f" }),
+          s("stop", { offset: "0", class: "board-stop-1" }),
+          s("stop", { offset: "0.5", class: "board-stop-2" }),
+          s("stop", { offset: "1", class: "board-stop-3" }),
         ),
       ),
       s("rect", {
@@ -171,6 +192,7 @@ export class Fretboard {
         width: g.boardRight - g.boardLeft,
         height: g.boardBottom - g.boardTop,
         fill: `url(#${this.gradId})`,
+        class: "board",
         rx: 3,
       }),
     );
@@ -297,7 +319,7 @@ export class Fretboard {
       const { x, y } = g.positionXY(m.pos);
       const grp = s("g", { class: ["mark", `mark-${m.kind}`], transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` });
       if (m.kind === "target") grp.append(s("circle", { r: r + 5, class: "pulse" }));
-      grp.append(s("circle", { r }));
+      grp.append(markShape(m.kind, r));
       const text = m.label ?? (m.kind === "target" ? "?" : "");
       if (text) grp.append(s("text", { y: 4.5, "text-anchor": "middle", class: text.length > 2 ? "small" : undefined }, text));
       const sym = SYMBOL[m.kind];

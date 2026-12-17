@@ -1,19 +1,42 @@
-import { CATEGORIES, type AppModule } from "../../exercises/types";
+import { positionsOfPitchClass } from "../../core/fretboard";
+import { CATEGORIES, type AppModule, type Category } from "../../exercises/types";
 import type { Services } from "../../services";
 import { summarize } from "../../state/stats";
+import { noteOfTheDay } from "../../tools/note-drill/logic";
+import { boardOptionsFromSettings, Fretboard } from "../components/Fretboard";
 import { h, clear } from "../dom";
+import { icon, type IconName } from "../icons";
 import { ExerciseRunner } from "../runner/ExerciseRunner";
+import { applyAppearance } from "../theme";
 import { renderSettingsPage } from "./SettingsPage";
 
-type Route = { page: "home" } | { page: "settings" } | { page: "stats" } | { page: "module"; id: string };
+type Page = "home" | "practice" | "tools" | "settings" | "stats";
+type Route = { page: Page } | { page: "module"; id: string };
 
 function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-  if (parts[0] === "settings") return { page: "settings" };
-  if (parts[0] === "stats") return { page: "stats" };
-  if ((parts[0] === "ex" || parts[0] === "tool") && parts[1]) return { page: "module", id: decodeURIComponent(parts[1]) };
+  const p = parts[0];
+  if (p === "settings" || p === "stats" || p === "practice" || p === "tools") return { page: p };
+  if ((p === "ex" || p === "tool") && parts[1]) return { page: "module", id: decodeURIComponent(parts[1]) };
   return { page: "home" };
 }
+
+const CATEGORY_ICON: Record<Category, IconName> = {
+  ear: "ear",
+  fretboard: "fretboard",
+  chords: "chords",
+  scales: "scales",
+  rhythm: "rhythm",
+  theory: "theory",
+};
+
+const NAV: { page: Page; key: string; icon: IconName }[] = [
+  { page: "home", key: "nav.home", icon: "home" },
+  { page: "practice", key: "nav.practice", icon: "practice" },
+  { page: "tools", key: "nav.tools", icon: "tools" },
+  { page: "stats", key: "nav.stats", icon: "stats" },
+  { page: "settings", key: "nav.settings", icon: "settings" },
+];
 
 const href = (r: string) => `#/${r}`;
 
@@ -24,6 +47,7 @@ const href = (r: string) => `#/${r}`;
 export class AppShell {
   private readonly main = h("main", { id: "main", tabindex: "-1" });
   private readonly header = h("header", { class: "app-header" });
+  private readonly tabbar = h("nav", { class: "tabbar" });
   private readonly toasts = h("div", { class: "toasts", "aria-live": "polite" });
   private readonly overlay = h("div", { class: "start-overlay", hidden: true });
   private cleanup: (() => void) | null = null;
@@ -36,7 +60,9 @@ export class AppShell {
     private readonly modules: readonly AppModule[],
   ) {
     for (const m of modules) if (m.messages) app.i18n.register({ en: m.messages.en, de: m.messages.de ?? {} });
-    root.append(h("a", { class: "skip-link", href: "#main" }, "Skip to content"), this.header, this.main, this.overlay, this.toasts);
+    root.append(h("a", { class: "skip-link", href: "#main" }, "Skip to content"), this.header, this.main, this.tabbar, this.overlay, this.toasts);
+    applyAppearance(app.settings.appearance);
+    app.onSettingsChange(() => applyAppearance(app.settings.appearance));
     window.addEventListener("hashchange", () => this.route());
     app.i18n.onChange(() => this.route());
 
@@ -60,21 +86,32 @@ export class AppShell {
     if (!action) setTimeout(() => el.remove(), ms);
   }
 
+  /** Which top-level section a route belongs to (module pages: practice or tools). */
+  private section(route: Route): Page {
+    if (route.page !== "module") return route.page;
+    const m = this.modules.find((x) => x.id === route.id);
+    return m?.kind === "tool" ? "tools" : "practice";
+  }
+
   private renderHeader(route: Route): void {
     const t = this.app.t;
+    const current = this.section(route);
     clear(this.header);
-    const link = (r: string, label: string, active: boolean) => h("a", { href: href(r), class: ["nav-link", active && "active"], "aria-current": active ? "page" : undefined }, label);
-    this.header.append(
-      h("a", { href: href(""), class: "brand" }, h("img", { src: `${import.meta.env.BASE_URL}favicon.svg`, alt: "", width: 28, height: 28 }), h("span", null, t("app.title"))),
+    clear(this.tabbar);
+    const link = (item: (typeof NAV)[number], cls: string) =>
       h(
-        "nav",
-        { "aria-label": t("nav.menu") },
-        link("", t("nav.home"), route.page === "home" || route.page === "module"),
-        link("stats", t("nav.stats"), route.page === "stats"),
-        link("settings", t("nav.settings"), route.page === "settings"),
-      ),
-      h("span", { class: "tuning-pill", title: t("settings.tuning") }, this.app.tuningName(this.app.tuning)),
+        "a",
+        { href: href(item.page === "home" ? "" : item.page), class: [cls, item.page === current && "active"], "aria-current": item.page === current ? "page" : undefined },
+        icon(item.icon, 20),
+        h("span", null, t(item.key)),
+      );
+    this.header.append(
+      h("a", { href: href(""), class: "brand", "aria-label": t("app.title") }, h("img", { src: `${import.meta.env.BASE_URL}favicon.svg`, alt: "", width: 28, height: 28 }), h("span", null, t("app.title"))),
+      h("nav", { class: "top-nav", "aria-label": t("nav.menu") }, ...NAV.map((item) => link(item, "nav-link"))),
+      h("a", { href: href("settings"), class: "tuning-pill", title: t("home.changeTuning") }, this.app.tuningName(this.app.tuning)),
     );
+    this.tabbar.setAttribute("aria-label", t("nav.menu"));
+    this.tabbar.append(...NAV.map((item) => link(item, "tab")));
   }
 
   private route(): void {
@@ -93,6 +130,8 @@ export class AppShell {
     if (route.page === "settings") cleanup = renderSettingsPage(this.main, this.app, (m) => this.toast(m));
     else if (route.page === "stats") cleanup = this.renderStats();
     else if (route.page === "module") cleanup = this.renderModule(route.id);
+    else if (route.page === "practice") cleanup = this.renderList("practice");
+    else if (route.page === "tools") cleanup = this.renderList("tools");
     else cleanup = this.renderHome();
     this.cleanup = () => {
       unsubHeader();
@@ -102,43 +141,122 @@ export class AppShell {
     document.title = this.app.t("app.title");
   }
 
-  private renderHome(): () => void {
+  private moduleHref(m: AppModule): string {
+    return href(`${m.kind === "tool" ? "tool" : "ex"}/${m.id}`);
+  }
+
+  /** One row in a module list: icon, title, description, progress. */
+  private moduleRow(m: AppModule): HTMLElement {
     const t = this.app.t;
-    const page = h("div", { class: "page home" }, h("p", { class: "tagline" }, t("app.tagline")));
+    const sum = m.kind === "exercise" ? summarize(this.app.stats[m.id]) : null;
+    const pct = sum && sum.attempts ? Math.round((sum.accuracy ?? 0) * 100) : null;
+    return h(
+      "li",
+      null,
+      h(
+        "a",
+        { class: "module-row", href: this.moduleHref(m) },
+        h("span", { class: "module-icon" }, icon(m.icon ?? CATEGORY_ICON[m.category])),
+        h("span", { class: "module-text" }, h("strong", null, t(m.titleKey)), m.descriptionKey ? h("span", { class: "muted" }, t(m.descriptionKey)) : null),
+        m.kind === "exercise"
+          ? h(
+              "span",
+              { class: "module-progress", title: pct === null ? t("home.notStarted") : t("home.progress", { p: pct, n: sum?.attempts ?? 0 }) },
+              pct === null
+                ? h("span", { class: "muted small" }, "–")
+                : [h("span", { class: "meter", style: `--p:${pct}%`, "aria-hidden": "true" }), h("span", { class: "small" }, `${pct} %`)],
+            )
+          : null,
+      ),
+    );
+  }
+
+  /** Modules grouped by category, each group as a titled list. */
+  private moduleGroups(mods: readonly AppModule[]): HTMLElement {
+    const t = this.app.t;
+    const wrap = h("div", { class: "module-groups" });
     for (const cat of CATEGORIES) {
-      const mods = this.modules.filter((m) => m.category === cat);
-      if (mods.length === 0) continue;
-      page.append(
+      const inCat = mods.filter((m) => m.category === cat);
+      if (inCat.length === 0) continue;
+      wrap.append(
         h(
           "section",
-          { class: "home-section" },
-          h("h2", null, t(`category.${cat}`)),
-          h(
-            "ul",
-            { class: "card-list" },
-            ...mods.map((m) => {
-              const sum = m.kind === "exercise" ? summarize(this.app.stats[m.id]) : null;
-              return h(
-                "li",
-                null,
-                h(
-                  "a",
-                  { class: "card", href: href(`${m.kind === "tool" ? "tool" : "ex"}/${m.id}`) },
-                  h("strong", null, t(m.titleKey)),
-                  m.descriptionKey ? h("span", { class: "muted" }, t(m.descriptionKey)) : null,
-                  m.kind === "tool"
-                    ? h("span", { class: "badge" }, t("home.tool"))
-                    : sum && sum.attempts
-                      ? h("span", { class: "badge" }, `${Math.round((sum.accuracy ?? 0) * 100)} % · ${sum.attempts}`)
-                      : null,
-                ),
-              );
-            }),
-          ),
+          { class: "module-group" },
+          h("h2", null, icon(CATEGORY_ICON[cat], 18), t(`category.${cat}`)),
+          h("ul", { class: "module-list" }, ...inCat.map((m) => this.moduleRow(m))),
         ),
       );
     }
-    page.append(h("p", { class: "muted" }, t("home.comingSoon")));
+    return wrap;
+  }
+
+  private renderHome(): () => void {
+    const t = this.app.t;
+    const app = this.app;
+    const tuning = app.tuning;
+    const names = app.names();
+    const pc = noteOfTheDay(new Date());
+    const frets = { min: 0, max: 12 };
+    const positions = positionsOfPitchClass(tuning, pc, { frets });
+    const board = new Fretboard(
+      boardOptionsFromSettings(app.settings, tuning, t, {
+        frets,
+        stringLabel: (i) => names.pc((tuning.strings[i] ?? 0) % 12),
+      }),
+    );
+    board.setMarks(positions.map((pos) => ({ pos, kind: "note" as const, label: names.pc(pc) })));
+
+    const exercises = this.modules.filter((m) => m.kind === "exercise");
+    const tools = this.modules.filter((m) => m.kind === "tool");
+    const page = h(
+      "div",
+      { class: "page home" },
+      h(
+        "section",
+        { class: "hero" },
+        h("div", { class: "hero-text" }, h("h1", null, t("home.title")), h("p", { class: "lead" }, t("home.lead"))),
+        h(
+          "div",
+          { class: "hero-board" },
+          h(
+            "div",
+            { class: "hero-caption" },
+            h("p", null, h("strong", null, t("home.today", { note: names.pc(pc) })), " ", h("span", { class: "muted" }, t("home.todayCount", { n: positions.length, tuning: app.tuningName(tuning) }))),
+            h(
+              "div",
+              { class: "row wrap" },
+              h("a", { class: "btn primary", href: href("tool/note-drill") }, t("home.drillIt")),
+              h("a", { class: "btn ghost", href: href("tool/note-finder") }, t("home.showAll")),
+            ),
+          ),
+          board.el,
+        ),
+      ),
+      h(
+        "div",
+        { class: "home-columns" },
+        this.moduleGroups(exercises),
+        h(
+          "div",
+          { class: "module-groups" },
+          h("section", { class: "module-group" }, h("h2", null, icon("tools", 18), t("nav.tools")), h("ul", { class: "module-list" }, ...tools.map((m) => this.moduleRow(m)))),
+        ),
+      ),
+      h("p", { class: "muted small coming" }, t("home.comingSoon")),
+    );
+    this.main.append(page);
+    return () => page.remove();
+  }
+
+  private renderList(which: "practice" | "tools"): () => void {
+    const t = this.app.t;
+    const mods = this.modules.filter((m) => (which === "tools" ? m.kind === "tool" : m.kind === "exercise"));
+    const page = h(
+      "div",
+      { class: "page list-page" },
+      h("div", { class: "page-head" }, h("h1", null, t(`${which}.title`)), h("p", { class: "lead" }, t(`${which}.lead`))),
+      this.moduleGroups(mods),
+    );
     this.main.append(page);
     return () => page.remove();
   }
@@ -149,7 +267,7 @@ export class AppShell {
       location.hash = "#/";
       return () => undefined;
     }
-    const back = h("a", { href: href(""), class: "back-link" }, "← ", this.app.t("nav.back"));
+    const back = h("a", { href: href(m.kind === "tool" ? "tools" : "practice"), class: "back-link" }, "← ", this.app.t(m.kind === "tool" ? "nav.tools" : "nav.practice"));
     this.main.append(back);
     if (m.kind === "tool") {
       const box = h("div", { class: "page tool" });

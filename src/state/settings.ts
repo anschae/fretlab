@@ -4,6 +4,8 @@ import { dropLowest, standardTuning, type Tuning, type TuningRegistry } from "..
 import type { Language } from "../i18n";
 
 export type AutoAdvance = "off" | "correct" | "always";
+export type ThemeChoice = "system" | "dark" | "light";
+export type FretboardSkin = "modern" | "classic";
 
 export interface GlobalSettings {
   language: Language;
@@ -32,18 +34,24 @@ export interface GlobalSettings {
     autoAdvanceDelayMs: number;
     adaptive: boolean;
   };
+  appearance: {
+    theme: ThemeChoice;
+    fretboardSkin: FretboardSkin;
+  };
 }
 
 export function defaultSettings(lang: Language = "en"): GlobalSettings {
   return {
     language: lang,
-    // The German UI defaults to German note names (H/B), as used in Switzerland.
-    notation: { system: lang === "de" ? "de" : "en", accidentals: "mixed", germanSuffixes: false },
+    // English note names (B, B♭) by default, also with the German UI;
+    // German names (H/B) are an option in the settings.
+    notation: { system: "en", accidentals: "mixed", germanSuffixes: false },
     instrument: { strings: 6, drop: false, dropSemitones: 2, customTuningId: null },
     frets: { min: 0, max: 12 },
     fretboard: { lowestAtBottom: true, leftHanded: false, markers: true },
     audio: { volume: 0.8, noteDuration: 1.5 },
     practice: { autoAdvance: "correct", autoAdvanceDelayMs: 1200, adaptive: true },
+    appearance: { theme: "system", fretboardSkin: "modern" },
   };
 }
 
@@ -73,6 +81,10 @@ export function sanitizeSettings(s: GlobalSettings): GlobalSettings {
       autoAdvance: (["off", "correct", "always"] as const).includes(s.practice.autoAdvance) ? s.practice.autoAdvance : "correct",
       autoAdvanceDelayMs: Math.max(200, Math.min(5000, Math.round(Number(s.practice.autoAdvanceDelayMs)))),
       adaptive: !!s.practice.adaptive,
+    },
+    appearance: {
+      theme: (["system", "dark", "light"] as const).includes(s.appearance?.theme) ? s.appearance.theme : "system",
+      fretboardSkin: s.appearance?.fretboardSkin === "classic" ? "classic" : "modern",
     },
   };
 }

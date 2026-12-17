@@ -93,9 +93,14 @@ describe("StorageService", () => {
 });
 
 describe("settings", () => {
-  it("German UI defaults to German note names", () => {
-    expect(defaultSettings("de").notation.system).toBe("de");
+  it("English note names are the default for every UI language", () => {
+    expect(defaultSettings("de").notation.system).toBe("en");
     expect(defaultSettings("en").notation.system).toBe("en");
+  });
+  it("migration 1 -> 2 switches saved note names to English", () => {
+    const d = migrate({ schema: 1, settings: { language: "de", notation: { system: "de", accidentals: "flats" } } });
+    expect(d.schema).toBe(2);
+    expect((d.settings as { notation: { system: string; accidentals: string } }).notation).toEqual({ system: "en", accidentals: "flats" });
   });
   it("sanitize clamps", () => {
     const s = defaultSettings();

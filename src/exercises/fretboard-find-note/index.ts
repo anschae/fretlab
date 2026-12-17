@@ -1,9 +1,9 @@
-import { pitchAt, samePosition, type Position } from "../../core/fretboard";
+import { MAX_FRET, pitchAt, samePosition, type Position } from "../../core/fretboard";
 import { checkbox, field, segmented, select } from "../../ui/components/controls";
 import { boardOptionsFromSettings, Fretboard, type FretMark } from "../../ui/components/Fretboard";
 import { h } from "../../ui/dom";
 import { fretOverrideControl, stringSelector, withShared } from "../shared/controls";
-import { defineExercise, type PartialResult } from "../types";
+import { defineExercise, type PartialResult, type SettingsContext } from "../types";
 import { checkFind, checkFindPartial, DEFAULTS, generateFindNote, type FindAnswer, type FindNoteSettings, type FindQuestion } from "./logic";
 
 const messages = withShared({
@@ -18,6 +18,8 @@ const messages = withShared({
     "fn.promptSingle": "Find {note} on {string}",
     "fn.promptAll": "Find every {note} between fret {from} and {to}",
     "fn.playOnClick": "Play the clicked note",
+    "fa.title": "Find all notes",
+    "fa.description": "One note, the whole neck: click it everywhere you can find it.",
   },
   de: {
     "fn.title": "Ton finden",
@@ -30,8 +32,48 @@ const messages = withShared({
     "fn.promptSingle": "Finde {note} auf der {string}",
     "fn.promptAll": "Finde jedes {note} zwischen Bund {from} und {to}",
     "fn.playOnClick": "Angeklickten Ton spielen",
+    "fa.title": "Alle Töne finden",
+    "fa.description": "Ein Ton, der ganze Hals: Klicke ihn überall an, wo du ihn findest.",
   },
 });
+
+function renderFindSettings(
+  container: HTMLElement,
+  s: FindNoteSettings,
+  onChange: (s: FindNoteSettings) => void,
+  ctx: SettingsContext,
+  showMode: boolean,
+): void {
+  const t = ctx.t;
+  const items = [
+    showMode
+      ? field(
+          t("fn.mode"),
+          segmented(
+            t("fn.mode"),
+            (["single", "all", "timed"] as const).map((m) => ({ value: m, label: t(`fn.mode.${m}`) })),
+            s.mode,
+            (mode) => onChange({ ...s, mode }),
+          ),
+        )
+      : null,
+    s.mode === "timed"
+      ? field(
+          t("fn.timedSeconds"),
+          select(
+            [30, 60, 120].map((n) => ({ value: n, label: t("settings.seconds", { n }) })),
+            s.timedSeconds,
+            (n) => onChange({ ...s, timedSeconds: n }),
+          ),
+        )
+      : null,
+    stringSelector(ctx, s.strings, (strings) => onChange({ ...s, strings })),
+    fretOverrideControl(ctx, s, (f) => onChange({ ...s, ...f })),
+    checkbox(t("shared.naturalsOnly"), s.naturalsOnly, (v) => onChange({ ...s, naturalsOnly: v })),
+    checkbox(t("fn.playOnClick"), s.playOnClick, (v) => onChange({ ...s, playOnClick: v })),
+  ];
+  for (const el of items) if (el) container.append(el);
+}
 
 export const fretboardFindNote = defineExercise<FindQuestion, FindAnswer, FindNoteSettings, Position>({
   kind: "exercise",
@@ -44,33 +86,7 @@ export const fretboardFindNote = defineExercise<FindQuestion, FindAnswer, FindNo
   messages,
 
   renderSettings(container, s, onChange, ctx) {
-    const t = ctx.t;
-    const items = [
-      field(
-        t("fn.mode"),
-        segmented(
-          t("fn.mode"),
-          (["single", "all", "timed"] as const).map((m) => ({ value: m, label: t(`fn.mode.${m}`) })),
-          s.mode,
-          (mode) => onChange({ ...s, mode }),
-        ),
-      ),
-      s.mode === "timed"
-        ? field(
-            t("fn.timedSeconds"),
-            select(
-              [30, 60, 120].map((n) => ({ value: n, label: t("settings.seconds", { n }) })),
-              s.timedSeconds,
-              (n) => onChange({ ...s, timedSeconds: n }),
-            ),
-          )
-        : null,
-      stringSelector(ctx, s.strings, (strings) => onChange({ ...s, strings })),
-      fretOverrideControl(ctx, s, (f) => onChange({ ...s, ...f })),
-      checkbox(t("shared.naturalsOnly"), s.naturalsOnly, (v) => onChange({ ...s, naturalsOnly: v })),
-      checkbox(t("fn.playOnClick"), s.playOnClick, (v) => onChange({ ...s, playOnClick: v })),
-    ];
-    for (const el of items) if (el) container.append(el);
+    renderFindSettings(container, s, onChange, ctx, true);
   },
 
   generateQuestion: generateFindNote,
@@ -136,11 +152,28 @@ export const fretboardFindNote = defineExercise<FindQuestion, FindAnswer, FindNo
           out.push({ pos, kind: hit ? "correct" : "hint", label: note });
         }
         for (const c of clicked) {
-          if (!q.targets.some((tp) => samePosition(tp, c)))
-            out.push({ pos: c, kind: "wrong", label: ctx.names.pc(pitchAt(ctx.tuning, c) % 12) });
+          if (!q.targets.some((tp) => samePosition(tp, c))) out.push({ pos: c, kind: "wrong", label: ctx.names.pc(pitchAt(ctx.tuning, c) % 12) });
         }
         board.setMarks(out);
       },
     };
   },
+});
+
+/**
+ * "Find all" as its own entry on the home page: the same exercise with the
+ * mode fixed to "all" and the whole neck as the default fret range. It keeps
+ * its own settings and statistics.
+ */
+export const fretboardFindAll = defineExercise<FindQuestion, FindAnswer, FindNoteSettings, Position>({
+  ...fretboardFindNote,
+  id: "fretboard-find-all",
+  titleKey: "fa.title",
+  descriptionKey: "fa.description",
+  defaultSettings: { ...DEFAULTS, mode: "all", useGlobalFrets: false, frets: { min: 0, max: MAX_FRET } },
+  renderSettings(container, s, onChange, ctx) {
+    renderFindSettings(container, { ...s, mode: "all" }, onChange, ctx, false);
+  },
+  generateQuestion: (ctx, s) => generateFindNote(ctx, { ...s, mode: "all" }),
+  session: () => ({}),
 });

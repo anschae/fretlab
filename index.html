@@ -3,7 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#15120f" />
+    <meta name="theme-color" content="#14171d" />
+    <script>
+      // Apply the saved colour theme before the first paint (no flash).
+      try {
+        var a = (JSON.parse(localStorage.getItem("fretlab") || "{}").settings || {}).appearance || {};
+        if (a.theme === "dark" || a.theme === "light") document.documentElement.dataset.theme = a.theme;
+        if (a.fretboardSkin === "classic") document.documentElement.dataset.fbSkin = "classic";
+      } catch (e) {}
+    </script>
     <meta name="description" content="Ear and fretboard trainer for 6-, 7- and 8-string guitars." />
     <link rel="icon" href="/fretlab/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/fretlab/icons/apple-touch-icon.png" />
