@@ -32,16 +32,36 @@ If the repository is renamed, change `BASE` there.
 ## Architecture in one minute
 
 ```
-src/core/        pure music theory (no DOM), fully unit-tested
-src/audio/       AudioEngine, Instrument interface, Karplus-Strong synth (AudioWorklet + fallback)
+src/core/        pure music theory (no DOM), fully unit-tested: pitch, tunings, scales (families
+                 + modes by rotation), harmony (spelling, harmonization), voicings (chord shapes),
+                 patterns (3NPS, CAGED, boxes), metronome (meters, pulse plans)
+src/audio/       AudioEngine, Instrument interface, Karplus-Strong synth, click sounds,
+                 look-ahead Scheduler + Web Worker timer
 src/exercises/   one folder per exercise + registry.ts
+src/tools/       non-quiz tools (metronome, note finder, one-note drill)
+src/theory/      theory section: overview, scale pages, concept pages, progressions
+src/content/     explanation texts (Markdown, one file per scale/concept and language)
 src/ui/          DOM helpers, components (Fretboard, AnswerButtons …), ExerciseRunner, app shell
 src/state/       settings, statistics, versioned storage with migrations + backup
 src/i18n/        en.ts / de.ts (exercises bring their own strings)
 src/data/        editable data files (e.g. interval reference songs)
 ```
 
-The full “how to add an exercise / tuning / chord type / scale” guide follows in step 15.
+### How to add …
+
+- **a scale or mode**: add one entry in `src/core/scales.ts` (a new mode of an existing family, a new
+  rotation family with `rotationFamily(...)`, or a scale in a `collection(...)`). Formula, degree
+  labels, spelling, harmonization, fingering patterns and the fretboard all follow automatically.
+  Then add `src/content/theory/<id>.en.md` and `<id>.de.md` (four `##` sections, see existing files)
+  and a progression in `src/theory/progressions.ts`. The tests check that all three exist.
+- **an explanation text**: edit the Markdown file in `src/content/theory/` — no code change needed.
+  German texts use Swiss spelling (ss, no ß).
+- **a basics page**: add it to `CONCEPTS` in `src/theory/concepts.ts` (optionally with a figure in
+  `conceptFigure`) and add its two Markdown files.
+- **a chord type**: one `chord(...)` line in `src/core/chords.ts`.
+- **a metronome sound**: add it to `CLICK_SOUNDS` and the `switch` in `src/audio/clicks.ts`, plus its
+  name in the metronome's messages.
+
 Short version for an exercise: create `src/exercises/my-exercise/index.ts` exporting a
 `defineExercise({...})` object (see `src/exercises/types.ts`), then add one import and one line to
 `src/exercises/registry.ts`. Navigation, routing and the statistics page pick it up automatically.

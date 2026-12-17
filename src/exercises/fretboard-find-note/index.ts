@@ -1,3 +1,4 @@
+import { noteFilterChip } from "../shared/noteFilter";
 import { MAX_FRET, pitchAt, samePosition, type Position } from "../../core/fretboard";
 import { checkbox, field, segmented, select } from "../../ui/components/controls";
 import { boardOptionsFromSettings, Fretboard, type FretMark } from "../../ui/components/Fretboard";
@@ -46,6 +47,7 @@ function renderFindSettings(
 ): void {
   const t = ctx.t;
   const items = [
+    noteFilterChip(t, s.noteFilter, () => onChange({ ...s, noteFilter: null })),
     showMode
       ? field(
           t("fn.mode"),

@@ -14,8 +14,9 @@ Source of truth: [SPEC.md](SPEC.md).
 | — | One-note drill tool (`src/tools/note-drill/`) + look-ahead `audio/Scheduler.ts` + metronome click | done (extra, from feedback) |
 | — | Step 0 of extension 2: feedback TODOs (English note names by default, Actions on Node 24, *Show all notes* tool, *Find all notes* as its own exercise) | done |
 | — | Extension 2, part 1: design refresh (themes, dashboard, navigation, modern fretboard) | done |
-| — | **Stopped for feedback on the new look** (as `fretlab-prompt-2.md` asks) | ← here |
-| — | Extension 2, part 2: metronome · part 3: theory section | next after feedback |
+| — | Extension 2, part 2: metronome (`src/tools/metronome/`, worker timer, sounds, accents, meters, meter changes) | done |
+| — | Extension 2, part 3: theory core (scale families by rotation, spelling, harmonization, voicing generator, patterns) | done |
+| — | Extension 2, part 3: theory pages, 46 scales + 6 basics pages, texts EN + DE, practice links | done |
 | 7 | Chord core + chord JSON data + chord modules | later |
 
 ## Notes for the review
@@ -50,3 +51,12 @@ Practice tool for learning the neck: one note, every string in turn (low → hig
 - Modules can set `icon` (see `src/ui/icons.ts`); otherwise the category icon is used.
 - New mark kinds for the theory section: `characteristic` (diamond) and `chord` (double ring); `root` is now a rounded square.
 - Contrast checked for both themes (text, muted text, accent buttons, feedback, all mark colours): all ≥ 4.5 : 1; the minor fret numbers are ≥ 4.5 : 1 too.
+
+## Metronome and theory (extension 2, parts 2 and 3)
+
+- Metronome: pure logic in `src/core/metronome.ts` (meters, groupings, sequences, pulse plan, tap tempo); the `Scheduler` now takes a `stepFactor` for variable step lengths and runs on `audio/workerTimers.ts`. Tests check exact beat times over 10 minutes and tempo changes.
+- Theory core: `core/scales.ts` (families, modes by rotation, names/character EN+DE, characteristic notes), `core/harmony.ts` (spelling, harmonization, Roman numerals), `core/voicings.ts` (chord shapes for any tuning), `core/patterns.ts` (3NPS, boxes, CAGED, windows). All tested.
+- Theory UI: `src/theory/` (`TheoryPages.ts`, `concepts.ts`, `content.ts` with a small Markdown renderer, `progressions.ts`). State is stored under exercise id `theory`.
+- Content: `src/content/theory/<id>.<en|de>.md`; a test checks that every scale and basics page has both languages with the same sections.
+- Fretboard exercises have an optional `noteFilter` (set by "Practice" on a scale page, shown as a removable chip in the exercise settings).
+- Not done (optional in the prompt): curated chord JSON overlay for voicings — shapes are fully generated. Scale quizzes (SPEC module 6) don't exist yet; the practice links use *Find the note* and *Name the note* with the scale's notes.

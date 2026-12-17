@@ -24,6 +24,11 @@ export interface SchedulerOptions {
   onBeat(time: number, index: number): void;
   /** Delay before beat 0 (seconds). */
   startDelay?: number;
+  /**
+   * Length of step `index` relative to one beat (60 / bpm). Default 1.
+   * The metronome uses it for subdivisions and n/8, n/16 meters.
+   */
+  stepFactor?: (index: number) => number;
   lookAhead?: number;
   intervalMs?: number;
   timers?: TimerApi;
@@ -39,11 +44,13 @@ export class Scheduler {
   private bpm: number;
   /** clock time of the next beat to schedule */
   private nextTime = 0;
-  private nextIndex = 0;
-  private readonly o: Required<Omit<SchedulerOptions, "bpm" | "startDelay">> & { startDelay: number };
+  private nextIdx = 0;
+  private stepFactor: (index: number) => number;
+  private readonly o: Required<Omit<SchedulerOptions, "bpm" | "startDelay" | "stepFactor">> & { startDelay: number };
 
   constructor(opts: SchedulerOptions) {
     this.bpm = clampBpm(opts.bpm);
+    this.stepFactor = opts.stepFactor ?? (() => 1);
     this.o = {
       clock: opts.clock,
       onBeat: opts.onBeat,
@@ -69,7 +76,7 @@ export class Scheduler {
   start(): void {
     if (this.running) return;
     this.nextTime = this.o.clock.now() + this.o.startDelay;
-    this.nextIndex = 0;
+    this.nextIdx = 0;
     this.tick();
     this.timer = this.o.timers.setInterval(() => this.tick(), this.o.intervalMs);
   }
@@ -84,13 +91,28 @@ export class Scheduler {
     this.bpm = clampBpm(bpm);
   }
 
+  /** Takes effect from the next unscheduled step. */
+  setStepFactor(fn: (index: number) => number): void {
+    this.stepFactor = fn;
+  }
+
+  /** Index of the next step that has not been scheduled yet. */
+  get nextIndex(): number {
+    return this.nextIdx;
+  }
+
+  /** Clock time of the next step that has not been scheduled yet. */
+  get nextStepTime(): number {
+    return this.nextTime;
+  }
+
   /** Exposed for tests; normally driven by the interval timer. */
   tick(): void {
     const horizon = this.o.clock.now() + this.o.lookAhead;
     while (this.nextTime < horizon) {
-      this.o.onBeat(this.nextTime, this.nextIndex);
-      this.nextIndex++;
-      this.nextTime += 60 / this.bpm;
+      this.o.onBeat(this.nextTime, this.nextIdx);
+      this.nextTime += (60 / this.bpm) * this.stepFactor(this.nextIdx);
+      this.nextIdx++;
     }
   }
 }

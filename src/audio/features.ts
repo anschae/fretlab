@@ -12,8 +12,7 @@ export function detectAudioFeatures(): AudioFeatures {
   const w = typeof window !== "undefined" ? window : undefined;
   const AC = w && ((w as unknown as { AudioContext?: unknown }).AudioContext ?? (w as unknown as { webkitAudioContext?: unknown }).webkitAudioContext);
   const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-  const ios =
-    /iPad|iPhone|iPod/.test(ua) || (typeof navigator !== "undefined" && navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const ios = /iPad|iPhone|iPod/.test(ua) || (typeof navigator !== "undefined" && navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   return {
     webAudio: !!AC,
     audioWorklet: typeof AudioWorkletNode !== "undefined",

@@ -6,6 +6,7 @@ import { intervalEar } from "./interval-ear";
 import { fretboardNameNote } from "./fretboard-name-note";
 import { fretboardFindAll, fretboardFindNote } from "./fretboard-find-note";
 import { noteFinder } from "../tools/note-finder";
+import { metronome } from "../tools/metronome";
 import { noteDrill } from "../tools/note-drill";
 
 export const MODULES: readonly AppModule[] = [
@@ -15,6 +16,7 @@ export const MODULES: readonly AppModule[] = [
   fretboardFindAll,
   noteFinder,
   noteDrill,
+  metronome,
 ];
 
 export function findModule(id: string): AppModule | undefined {

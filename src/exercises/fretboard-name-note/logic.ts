@@ -1,5 +1,6 @@
 import { allPositions, pitchAt, resolveStrings, samePosition, stringNumber, type FretRange, type Position } from "../../core/fretboard";
-import { isNatural, pitchClass, type Midi, type PitchClass } from "../../core/pitch";
+import { pitchClass, type Midi, type PitchClass } from "../../core/pitch";
+import { pcAllowed, type NoteFilter } from "../shared/noteFilter";
 import type { Tuning } from "../../core/tuning";
 import { effectiveFrets, type FretOverride } from "../shared/frets";
 import { NoQuestionError, type CheckResult, type QuestionContext } from "../types";
@@ -8,6 +9,8 @@ export interface NameNoteSettings extends FretOverride {
   /** guitarist string numbers (1 = highest); empty = all strings */
   strings: number[];
   naturalsOnly: boolean;
+  /** set by "Practice this scale" on a theory page */
+  noteFilter?: NoteFilter | null;
   play: "never" | "question" | "answer";
 }
 
@@ -21,6 +24,7 @@ export interface NameNoteQuestion {
 export const DEFAULTS: NameNoteSettings = {
   strings: [],
   naturalsOnly: false,
+  noteFilter: null,
   useGlobalFrets: true,
   frets: { min: 0, max: 12 },
   play: "answer",
@@ -31,15 +35,13 @@ export function positionStatKey(tuning: Tuning, p: Position): string {
   return `n${stringNumber(tuning, p.string)}-f${p.fret}`;
 }
 
-export function candidatePositions(tuning: Tuning, frets: FretRange, strings: number[], naturalsOnly: boolean): Position[] {
-  return allPositions(tuning, { frets, strings: resolveStrings(tuning, strings) }).filter(
-    (p) => !naturalsOnly || isNatural(pitchAt(tuning, p)),
-  );
+export function candidatePositions(tuning: Tuning, frets: FretRange, strings: number[], naturalsOnly: boolean, noteFilter: NoteFilter | null = null): Position[] {
+  return allPositions(tuning, { frets, strings: resolveStrings(tuning, strings) }).filter((p) => pcAllowed(pitchClass(pitchAt(tuning, p)), { naturalsOnly, noteFilter }));
 }
 
 export function generateNameNote(ctx: QuestionContext<NameNoteQuestion>, s: NameNoteSettings): NameNoteQuestion {
   const frets = effectiveFrets(ctx, s);
-  const all = candidatePositions(ctx.tuning, frets, s.strings, s.naturalsOnly);
+  const all = candidatePositions(ctx.tuning, frets, s.strings, s.naturalsOnly, s.noteFilter ?? null);
   const prev = ctx.previous?.pos;
   const pool = all.length > 1 && prev ? all.filter((p) => !samePosition(p, prev)) : all;
   if (pool.length === 0) throw new NoQuestionError();

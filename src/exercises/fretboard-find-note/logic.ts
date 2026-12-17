@@ -8,7 +8,8 @@ import {
   type FretRange,
   type Position,
 } from "../../core/fretboard";
-import { isNatural, pitchClass, type PitchClass } from "../../core/pitch";
+import { pcAllowed, type NoteFilter } from "../shared/noteFilter";
+import { pitchClass, type PitchClass } from "../../core/pitch";
 import type { Tuning } from "../../core/tuning";
 import { effectiveFrets, type FretOverride } from "../shared/frets";
 import { NoQuestionError, type CheckResult, type PartialResult, type QuestionContext } from "../types";
@@ -19,6 +20,8 @@ export interface FindNoteSettings extends FretOverride {
   mode: FindMode;
   strings: number[];
   naturalsOnly: boolean;
+  /** set by "Practice this scale" on a theory page */
+  noteFilter?: NoteFilter | null;
   playOnClick: boolean;
   timedSeconds: number;
 }
@@ -27,6 +30,7 @@ export const DEFAULTS: FindNoteSettings = {
   mode: "single",
   strings: [],
   naturalsOnly: false,
+  noteFilter: null,
   useGlobalFrets: true,
   frets: { min: 0, max: 12 },
   playOnClick: true,
@@ -62,7 +66,7 @@ export type FindAnswer = Position | Position[];
 export function generateFindNote(ctx: QuestionContext<FindQuestion>, s: FindNoteSettings): FindQuestion {
   const frets = effectiveFrets(ctx, s);
   const strings = resolveStrings(ctx.tuning, s.strings);
-  const okPc = (pc: PitchClass) => !s.naturalsOnly || isNatural(pc);
+  const okPc = (pc: PitchClass) => pcAllowed(pc, s);
 
   if (s.mode === "all") {
     const pcs = [...new Set(allPositions(ctx.tuning, { frets, strings }).map((p) => pitchClass(pitchAt(ctx.tuning, p))))].filter(okPc);

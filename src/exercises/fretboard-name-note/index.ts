@@ -1,8 +1,9 @@
+import { noteFilterChip, pcAllowed } from "../shared/noteFilter";
 import { pitchClass, type PitchClass } from "../../core/pitch";
 import { checkbox, field, segmented } from "../../ui/components/controls";
 import { boardOptionsFromSettings, Fretboard } from "../../ui/components/Fretboard";
 import { h } from "../../ui/dom";
-import { ALL_PCS, effectiveFrets, fretOverrideControl, NATURAL_PC_LIST, noteButtons, stringSelector, withShared } from "../shared/controls";
+import { ALL_PCS, effectiveFrets, fretOverrideControl, noteButtons, stringSelector, withShared } from "../shared/controls";
 import { defineExercise } from "../types";
 import { checkNameNote, DEFAULTS, generateNameNote, type NameNoteQuestion, type NameNoteSettings } from "./logic";
 import { resolveStrings } from "../../core/fretboard";
@@ -40,6 +41,8 @@ export const fretboardNameNote = defineExercise<NameNoteQuestion, PitchClass, Na
 
   renderSettings(container, s, onChange, ctx) {
     const t = ctx.t;
+    const chip = noteFilterChip(t, s.noteFilter, () => onChange({ ...s, noteFilter: null }));
+    if (chip) container.append(chip);
     container.append(
       stringSelector(ctx, s.strings, (strings) => onChange({ ...s, strings })),
       fretOverrideControl(ctx, s, (f) => onChange({ ...s, ...f })),
@@ -72,7 +75,7 @@ export const fretboardNameNote = defineExercise<NameNoteQuestion, PitchClass, Na
       }),
     );
     board.setMarks([{ pos: q.pos, kind: "target" }]);
-    const pcs = s.naturalsOnly ? NATURAL_PC_LIST : ALL_PCS;
+    const pcs = ALL_PCS.filter((pc) => pcAllowed(pc, s));
     const buttons = noteButtons(pcs, ctx.names, ctx.settings.notation.system, ctx.keys, (pc) => ctx.submit(pc));
     container.append(
       h("p", { class: "prompt" }, t("nn.prompt"), " ", h("span", { class: "muted" }, ctx.names.string(ctx.tuning, q.pos.string))),
